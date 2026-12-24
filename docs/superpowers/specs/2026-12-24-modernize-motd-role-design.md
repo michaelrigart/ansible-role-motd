@@ -118,10 +118,10 @@ The README names all six.
 `tests/run.sh` runs inside a container, installs `ansible-core` with the versions pinned in
 `tests/requirements.txt`, and runs `tests/test.yml` against the container itself:
 
-0. **Check mode:** the play succeeds and changes no file.
+0. **Check mode:** the play succeeds, and every motd file keeps its name, content, owner and mode.
 1. **First run:** the play succeeds with exactly two changed tasks (copy and remove), and the check
    ran, although `60-hello` fails when it sees a variable that `run.sh` exports. The added files, one of them in a nested list, are in place, owned by root, mode `0755`; the
-   removed stock files are gone; the command that login uses prints the added scripts' text.
+   removed stock files are gone; the command that login uses, `env -i` included, prints the added scripts' text.
 2. **Second run:** no task changed, and the check was skipped.
 3. **Only a removal,** of a file the first run added: one task changed, and the check ran.
 4. **Only an addition,** `org.example-broken`, a script that exits 1: the play fails, in the check

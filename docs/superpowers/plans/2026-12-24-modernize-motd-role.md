@@ -2,7 +2,8 @@
 
 **Status:** In progress. Tasks 1 to 3 are built; do not run them again. Open: decision 2 of the spec (the
 check starts with login's `env -i` command, `60-hello` exits 1 when it sees `MOTD_TEST_ENVIRONMENT`, and
-`run.sh` exports that variable), and Task 3 step 4.
+`run.sh` exports that variable and runs its own login command with `env -i` too; case 0 also compares
+content, owner and mode), and Task 3 step 4.
 
 **Goal:** The role passes real runs, syntax check and lint on current Ansible, and CI proves it.
 
