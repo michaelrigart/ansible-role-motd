@@ -1,6 +1,6 @@
 # Modernize the motd role
 
-**Status:** In progress. Decision 2 below is not built yet; it waits for its review.
+**Status:** Implemented in [PR #1](https://github.com/michaelrigart/ansible-role-motd/pull/1)
 **Sign-off:** Michael, 2026-12-24: "I follow your recommendations", asked whether he signs off on this
 spec, including the added `cryptography` 50.0.1 dependency for CI
 **Size:** about 110 lines of non-test code, added plus deleted: `tasks/`, `defaults/` and `meta/`
