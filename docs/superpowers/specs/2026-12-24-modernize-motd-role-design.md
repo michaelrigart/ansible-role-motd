@@ -120,12 +120,15 @@ The README names all four.
    step.
 5. **Both lists left empty** in the playbook (null): no task changed, and the motd files are still
    there.
-6. **All runs:** no deprecation warning.
+6. **An empty name beside a valid one,** in both lists: the valid names are copied and removed, and
+   the other motd files are still there.
+7. **All runs:** no deprecation warning.
 
 What each case catches: the unmodified role fails case 1, and so do a plain `loop` and a check that
 reports a change. A check without its condition fails case 2. A check that ignores removals fails
 case 3, and one that ignores additions fails case 4. A role without the check, or with a plain
-`run-parts`, also fails case 4. A role that does not skip empty names fails case 5.
+`run-parts`, also fails case 4. A role that does not skip an unset list fails
+case 5, and one that does not skip an empty name fails case 6.
 
 `tests/test.yml` now loads the role from its own checkout. Its old path, `../../ansible-role-motd`,
 tests a different copy of the role whenever the checkout has another directory name.
@@ -150,9 +153,10 @@ tests a different copy of the role whenever the checkout has another directory n
 ## Decisions made without you
 
 1. **Empty names are skipped.** Found before the build: a playbook that leaves `motd_remove_files:`
-   without a value, or lists an empty name, makes the role remove `/etc/update-motd.d/` itself, and
-   the play still succeeds. The role did this before too.
+   without a value, or lists an empty name, makes the role remove `/etc/update-motd.d/` itself. The
+   old role does this too, before its last step fails; with that step repaired, the play would
+   report success.
    - Options: leave it and report it; fail the play; skip empty names.
    - Taken: skip them, in both lists. An unset list reads as "nothing to do", no working playbook
      changes, and it costs one condition per step.
-   - To reverse: remove the condition from both steps, test case 5 and its README line.
+   - To reverse: remove the condition from both steps, test cases 5 and 6, and the README line.
