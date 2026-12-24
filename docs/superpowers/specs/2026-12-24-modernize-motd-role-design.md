@@ -1,6 +1,6 @@
 # Modernize the motd role
 
-**Status:** Implemented in [PR #1](https://github.com/michaelrigart/ansible-role-motd/pull/1)
+**Status:** In progress. Decision 2 below is not built yet; it waits for its review.
 **Sign-off:** Michael, 2026-12-24: "I follow your recommendations", asked whether he signs off on this
 spec, including the added `cryptography` 50.0.1 dependency for CI
 **Size:** about 110 lines of non-test code, added plus deleted: `tasks/`, `defaults/` and `meta/`
@@ -53,6 +53,8 @@ Checked with real SSH logins in containers of both systems:
 
 - `pam_motd` runs `run-parts --lsbsysinit /etc/update-motd.d` at every login and shows the result.
   The path is fixed inside `pam_motd`. No separate step generates the motd.
+- It starts that command with `/usr/bin/env -i PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin`,
+  so the scripts get no other variable: no `TERM`, `HOME` or `LANG`.
 - Login runs file names made of letters, digits, `-` and `_`. It skips a name with an extension, such
   as `60-hello.sh`. With `--lsbsysinit` it also runs LSB names such as `org.example-hello`, which a
   plain `run-parts` skips.
@@ -68,8 +70,9 @@ would break callers that pass a nested list or a single name.
 
 1. Copy each of `motd_additional_files` to `motd_path`, owned by root, mode `0755`.
 2. Remove each of `motd_remove_files` from `motd_path`.
-3. Check that the motd scripts run: `run-parts --lsbsysinit <motd_path>`, only when step 1 or 2
-   changed something, and never reported as a change itself.
+3. Check that the motd scripts run: `run-parts --lsbsysinit <motd_path>`, started with the same
+   `/usr/bin/env -i PATH=...` as login, only when step 1 or 2 changed something, and never reported as
+   a change itself.
 
 Steps 1 and 2 skip an empty name, so an unset list means that there is nothing to do.
 
@@ -103,18 +106,21 @@ derives from the author's name and the directory name.
 |---|---|
 | The last step no longer reports "changed" | It changes nothing on the host |
 | The last step passes `--lsbsysinit` | It then runs exactly the scripts that login runs, LSB names included |
+| The last step runs the scripts without Ansible's environment, so one that needs `TERM` or `HOME` fails the play | Login runs them that way, and such a script freezes the motd |
+| Both lists have a default in this role, which wins over a value in another role's `defaults` | Defaults belong in `defaults/main.yml`, where `motd_path` already is |
 | An empty name, or a list left empty in the playbook, is skipped | `motd_remove_files:` without a value deleted the whole of `/etc/update-motd.d` |
 | Minimum Ansible is 2.21, platforms are Ubuntu 24.04 and Debian 13 | Only these are tested |
 
-The README names all four.
+The README names all six.
 
 ## Tests
 
 `tests/run.sh` runs inside a container, installs `ansible-core` with the versions pinned in
 `tests/requirements.txt`, and runs `tests/test.yml` against the container itself:
 
+0. **Check mode:** the play succeeds and changes no file.
 1. **First run:** the play succeeds with exactly two changed tasks (copy and remove), and the check
-   ran. The added files, one of them in a nested list, are in place, owned by root, mode `0755`; the
+   ran, although `60-hello` fails when it sees a variable that `run.sh` exports. The added files, one of them in a nested list, are in place, owned by root, mode `0755`; the
    removed stock files are gone; the command that login uses prints the added scripts' text.
 2. **Second run:** no task changed, and the check was skipped.
 3. **Only a removal,** of a file the first run added: one task changed, and the check ran.
@@ -127,10 +133,11 @@ The README names all four.
 7. **All runs:** no deprecation warning.
 
 What each case catches: the unmodified role and one with a plain `loop` fail on the first play. A
-check that reports a change fails case 1. A check without its condition fails case 2. A check that ignores removals fails
-case 3, and one that ignores additions fails case 4. A role without the check, or with a plain
-`run-parts`, also fails case 4. A role that does not skip an unset list fails
-case 5, and one that does not skip an empty name fails case 6.
+check that reports a change, or that passes on Ansible's environment, fails case 1. A check without
+its condition fails case 2. A check that ignores removals fails case 3, and one that ignores additions
+fails case 4. A role without the check fails case 1, and one with a plain `run-parts` fails case 4. A
+role that does not skip an unset list fails case 5, and one that does not skip an empty name fails
+case 6.
 
 `tests/test.yml` now loads the role from its own checkout. Its old path, `../../ansible-role-motd`,
 tests a different copy of the role whenever the checkout has another directory name.
@@ -162,3 +169,12 @@ tests a different copy of the role whenever the checkout has another directory n
    - Taken: skip them, in both lists. An unset list reads as "nothing to do", no working playbook
      changes, and it costs one condition per step.
    - To reverse: remove the condition from both steps, test cases 5 and 6, and the README line.
+2. **The check runs in login's empty environment.** Found in the final review: the check ran the
+   scripts with Ansible's variables, and login runs them with only `PATH`. A script that ends in
+   `tput sgr0` passes the check and then exits 2 at login, which freezes the motd.
+   - Options: leave it and document it; start the check with the same `env -i` command as login.
+   - Taken: the same command as login. The signed choice is a check "run the way login does", and
+     this is the case it exists for. Tried on a copy of the role: the extended test case 1 fails
+     without the change and passes with it.
+   - To reverse: remove the three `env` arguments from the check, the condition in `60-hello`, the
+     exported variable in `run.sh`, and the README line.

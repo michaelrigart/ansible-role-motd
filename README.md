@@ -16,7 +16,7 @@ Role Variables
 |---|---|---|
 | `motd_additional_files` | `[]` | Motd scripts to copy to the remote host, found in the playbook's `files` directory |
 | `motd_remove_files` | `[]` | Names of motd scripts to remove from the remote host |
-| `motd_path` | `/etc/update-motd.d` | Directory that holds the motd scripts |
+| `motd_path` | `/etc/update-motd.d` | Existing directory that holds the motd scripts |
 
 Example Playbook
 ----------------
@@ -48,6 +48,8 @@ Changes from earlier versions
 - ansible-core 2.21 is the minimum, and only Ubuntu 24.04 and Debian 13 are supported.
 - The last task only checks the scripts and no longer reports a change.
 - That check runs exactly the scripts that login runs, including names such as `org.example-hello`.
+- Both lists have a default in this role, which wins over a value in another role's `defaults`. Set
+  them in the inventory, in the playbook or in that role's `vars`.
 - An empty name, or a list left without a value, is skipped. An empty `motd_remove_files:` used to
   remove the whole directory.
 
@@ -61,9 +63,11 @@ docker run --rm -v "$PWD:/role:ro" ubuntu:24.04 /role/tests/run.sh
 docker run --rm -v "$PWD:/role:ro" debian:13 /role/tests/run.sh
 ```
 
-Check the syntax and lint:
+Check the syntax and lint, in a virtual environment:
 
 ```sh
+python3 -m venv /tmp/motd-tools
+. /tmp/motd-tools/bin/activate
 pip install -r tests/requirements.txt
 ansible-playbook -i tests/inventory tests/test.yml --syntax-check
 ansible-lint
