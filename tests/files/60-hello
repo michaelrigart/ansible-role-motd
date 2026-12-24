@@ -1,0 +1,3 @@
+#!/bin/sh
+[ -z "$MOTD_TEST_ENVIRONMENT" ] || exit 1
+echo "hello from the motd role"

@@ -1,22 +1,31 @@
 ---
-
-- name: copy additional files for motd
-  copy:
-    src: '{{ item }}'
-    dest: '{{ motd_path }}'
+- name: Copy additional files for motd
+  ansible.builtin.copy:
+    src: "{{ item }}"
+    dest: "{{ motd_path }}"
     owner: root
     group: root
-    mode: 0755
-  with_items: '{{ motd_additional_files | default([]) }}'
-  register: additional_files
+    mode: "0755"
+  with_items: "{{ motd_additional_files }}"
+  when: item is truthy
+  register: motd_added_files
 
-- name: remove files from motd
-  file:
-    path: '{{ motd_path }}/{{ item }}'
+- name: Remove files from motd
+  ansible.builtin.file:
+    path: "{{ motd_path }}/{{ item }}"
     state: absent
-  with_items: '{{ motd_remove_files | default([]) }}'
-  register: removed_files
+  with_items: "{{ motd_remove_files }}"
+  when: item is truthy
+  register: motd_removed_files
 
-- name: generate motd
-  command: 'run-parts {{ motd_path }}'
-  when: additional_files|changed or removed_files|changed
+- name: Check that the motd scripts run
+  ansible.builtin.command:
+    argv:
+      - /usr/bin/env
+      - -i
+      - PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+      - run-parts
+      - --lsbsysinit
+      - "{{ motd_path }}"
+  when: motd_added_files is changed or motd_removed_files is changed
+  changed_when: false

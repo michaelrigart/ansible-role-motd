@@ -1,3 +1,4 @@
 ---
-
 motd_path: /etc/update-motd.d
+motd_additional_files: []
+motd_remove_files: []
