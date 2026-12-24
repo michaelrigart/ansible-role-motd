@@ -21,6 +21,9 @@
 - name: Check that the motd scripts run
   ansible.builtin.command:
     argv:
+      - /usr/bin/env
+      - -i
+      - PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
       - run-parts
       - --lsbsysinit
       - "{{ motd_path }}"

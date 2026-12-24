@@ -4,6 +4,8 @@ set -euo pipefail
 cd "$(dirname "$0")"
 motd=/etc/update-motd.d
 check='Check that the motd scripts run'
+login=(/usr/bin/env -i PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+  run-parts --lsbsysinit "$motd")
 log=$(mktemp)
 
 fail() {
@@ -24,8 +26,9 @@ changed() { grep -q "changed=$1 " "$log" || fail "expected $1 changed tasks"; }
 checked() { grep -A1 "$check" "$log" | grep -q "^$1:" || fail "expected the check to be '$1'"; }
 present() { [[ -f $motd/$1 ]] || fail "$1 is missing"; }
 absent() { [[ ! -e $motd/$1 ]] || fail "$1 is still there"; }
+files() { stat -c '%n %U:%G %a' "$motd"/* && sha256sum "$motd"/*; }
 
-export DEBIAN_FRONTEND=noninteractive
+export DEBIAN_FRONTEND=noninteractive MOTD_TEST_ENVIRONMENT=set
 apt-get -qq update
 apt-get -qq install -y python3-venv >/dev/null
 python3 -m venv /opt/ansible
@@ -35,9 +38,9 @@ printf '#!/bin/sh\necho unrelated\n' >"$motd/90-unrelated"
 chmod 755 "$motd/90-unrelated"
 
 echo "== 0: check mode changes nothing"
-before=$(ls "$motd")
+before=$(files)
 play --check || fail "check mode failed"
-[[ $(ls "$motd") == "$before" ]] || fail "check mode changed $motd"
+[[ $(files) == "$before" ]] || fail "check mode changed $motd"
 
 echo "== 1: first run"
 play || fail "the play failed"
@@ -48,7 +51,7 @@ for file in 60-hello 61-nested; do
 done
 absent 10-help-text
 absent 10-uname
-shown=$(run-parts --lsbsysinit "$motd")
+shown=$("${login[@]}")
 [[ $shown == *'hello from the motd role'* ]] || fail "60-hello is not shown"
 [[ $shown == *'nested file from the motd role'* ]] || fail "61-nested is not shown"
 
