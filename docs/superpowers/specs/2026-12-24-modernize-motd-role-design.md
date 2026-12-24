@@ -1,6 +1,6 @@
 # Modernize the motd role
 
-**Status:** In progress
+**Status:** Implemented in [PR #1](https://github.com/michaelrigart/ansible-role-motd/pull/1)
 **Sign-off:** Michael, 2026-12-24: "I follow your recommendations", asked whether he signs off on this
 spec, including the added `cryptography` 50.0.1 dependency for CI
 **Size:** about 110 lines of non-test code, added plus deleted: `tasks/`, `defaults/` and `meta/`
@@ -126,8 +126,8 @@ The README names all four.
    the other motd files are still there.
 7. **All runs:** no deprecation warning.
 
-What each case catches: the unmodified role fails case 1, and so do a plain `loop` and a check that
-reports a change. A check without its condition fails case 2. A check that ignores removals fails
+What each case catches: the unmodified role and one with a plain `loop` fail on the first play. A
+check that reports a change fails case 1. A check without its condition fails case 2. A check that ignores removals fails
 case 3, and one that ignores additions fails case 4. A role without the check, or with a plain
 `run-parts`, also fails case 4. A role that does not skip an unset list fails
 case 5, and one that does not skip an empty name fails case 6.
