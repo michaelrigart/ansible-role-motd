@@ -1,0 +1,2 @@
+#!/bin/sh
+echo "nested file from the motd role"

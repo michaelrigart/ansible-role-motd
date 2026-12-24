@@ -1,3 +1,13 @@
-- hosts: all
+---
+- name: Test the motd role
+  hosts: all
+  vars:
+    motd_additional_files:
+      - [60-hello]
+      - 61-nested
+    motd_remove_files:
+      - 10-help-text
+      - 10-uname
   roles:
-    - { role: ../../ansible-role-motd, become: true }
+    - role: "{{ playbook_dir }}/.." # noqa: role-name[path]
+      become: true

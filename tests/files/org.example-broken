@@ -1,0 +1,3 @@
+#!/bin/sh
+echo "broken script ran"
+exit 1
