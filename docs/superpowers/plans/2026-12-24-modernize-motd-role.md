@@ -48,9 +48,10 @@ Actions with `actions/checkout` v7.0.1.
   `tests/test.yml` loads the role from `{{ playbook_dir }}/..` with `become: true`, and sets
   `motd_additional_files: [[60-hello], 61-nested]` and `motd_remove_files: [10-help-text, 10-uname]`.
   `60-hello` prints `hello from the motd role`, `61-nested` prints `nested file from the motd role`,
-  `org.example-broken` exits 1. `run.sh` installs `python3-venv`, then `ansible-core` in a virtual
+  `org.example-broken` prints `broken script ran` and exits 1. `run.sh` installs `python3-venv`, then `ansible-core` in a virtual
   environment with `tests/requirements.txt` as pip constraints, puts an executable `90-unrelated` that
-  the role never names in `/etc/update-motd.d`, and runs `tests/test.yml` for each case. "Check" is the task `Check that the motd scripts run`:
+  the role never names in `/etc/update-motd.d`, and runs `tests/test.yml` for each case.
+  "Check" is the task `Check that the motd scripts run`:
 
   | Case | Extra variables or option | Asserted |
   |---|---|---|
@@ -58,7 +59,7 @@ Actions with `actions/checkout` v7.0.1.
   | 1 | none | exit 0; recap `changed=2`; check `ok`; both added files `root:root 755`; both stock names absent; `run-parts --lsbsysinit /etc/update-motd.d` prints both texts |
   | 2 | none | exit 0; recap `changed=0`; check `skipping` |
   | 3 | add `[]`, remove `60-hello`, a string and not a list | exit 0; recap `changed=1`; check `ok`; `60-hello` absent |
-  | 4 | add `org.example-broken`, a string and not a list, remove `[]` | exit not 0; the last task started is the check; the output has `org.example-broken exited with return code 1` |
+  | 4 | add `org.example-broken`, a string and not a list, remove `[]` | exit not 0; the last task started is the check; the output has `broken script ran` |
   | 5 | add null, remove null | exit 0; recap `changed=0`; `61-nested` and `90-unrelated` still there |
   | 6 | add `["", 60-hello]`, remove `["", 61-nested, org.example-broken]`, which also clears the broken script of case 4 | exit 0; recap `changed=2`; `60-hello` there, both removed names absent, `90-unrelated` still there |
   | all | | no deprecation warning in the output |
