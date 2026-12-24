@@ -1,7 +1,8 @@
 # Modernize the motd role
 
 **Status:** In progress
-**Sign-off:** pending
+**Sign-off:** Michael, 2026-12-24: "I follow your recommendations", asked whether he signs off on this
+spec, including the added `cryptography` 50.0.1 dependency for CI
 **Size:** about 110 lines of non-test code, added plus deleted: `tasks/`, `defaults/` and `meta/`
 (about 60), the workflow and lint configuration (about 50). Tests add about 80. One increment.
 
