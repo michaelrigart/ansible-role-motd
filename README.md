@@ -3,13 +3,20 @@ Ansible motd Role
 
 An ansible role for configuring motd.
 
+Requirements
+------------
+
+- ansible-core 2.21 or later
+- Ubuntu 24.04 or Debian 13
+
 Role Variables
 --------------
 
-```yaml
-motd_additional_files: holds a list of additional motd files that need to be transferred to the remote host
-motd_remove_files: holds a list of motd files that need to be removed from the remote host
-```
+| Variable | Default | Meaning |
+|---|---|---|
+| `motd_additional_files` | `[]` | Motd scripts to copy to the remote host, found in the playbook's `files` directory |
+| `motd_remove_files` | `[]` | Names of motd scripts to remove from the remote host |
+| `motd_path` | `/etc/update-motd.d` | Directory that holds the motd scripts |
 
 Example Playbook
 ----------------
@@ -17,7 +24,49 @@ Example Playbook
 ```yaml
 - hosts: servers
   roles:
-     - { role: MichaelRigart.motd, become: true }
+    - role: MichaelRigart.motd
+      become: true
+      motd_additional_files:
+        - 60-welcome
+      motd_remove_files:
+        - 10-help-text
+```
+
+Good to know
+------------
+
+- Login ignores a script with an extension in its name, such as `60-welcome.sh`. Use letters, digits,
+  `-` and `_`.
+- Login reads only `/etc/update-motd.d`. Scripts in another `motd_path` are not shown.
+- When one script fails, login keeps showing the old motd. The role therefore runs all scripts after
+  it changed one, and fails when a script fails. A later run that changes nothing does not repeat
+  this check.
+
+Changes from earlier versions
+-----------------------------
+
+- ansible-core 2.21 is the minimum, and only Ubuntu 24.04 and Debian 13 are supported.
+- The last task only checks the scripts and no longer reports a change.
+- That check runs exactly the scripts that login runs, including names such as `org.example-hello`.
+- An empty name, or a list left without a value, is skipped. An empty `motd_remove_files:` used to
+  remove the whole directory.
+
+Tests
+-----
+
+Run the role in a container, once for each supported system:
+
+```sh
+docker run --rm -v "$PWD:/role:ro" ubuntu:24.04 /role/tests/run.sh
+docker run --rm -v "$PWD:/role:ro" debian:13 /role/tests/run.sh
+```
+
+Check the syntax and lint:
+
+```sh
+pip install -r tests/requirements.txt
+ansible-playbook -i tests/inventory tests/test.yml --syntax-check
+ansible-lint
 ```
 
 License

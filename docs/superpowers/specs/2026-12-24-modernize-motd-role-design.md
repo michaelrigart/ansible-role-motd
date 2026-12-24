@@ -84,8 +84,10 @@ tests, and the points a user can trip over: a file name with an extension is ign
 reads only `/etc/update-motd.d`, and a failing script fails the play in the run that installs it, not
 in later runs that change nothing.
 
-**`.ansible-lint`** sets the `production` profile and strict mode, so that a plain `ansible-lint`
-gives the same result locally and in CI.
+**`.ansible-lint`** sets the `production` profile, strict mode and offline mode, so that a plain
+`ansible-lint` gives the same result locally and in CI. Offline mode fits a role without
+dependencies: online, `ansible-lint` first wants to install the role under a Galaxy name, which it
+derives from the author's name and the directory name.
 
 **`.github/workflows/ci.yml`** runs on `pull_request` with a read-only token and no secrets, on the
 `ubuntu-24.04` runner:
