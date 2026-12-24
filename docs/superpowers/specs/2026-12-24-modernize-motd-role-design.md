@@ -71,6 +71,8 @@ would break callers that pass a nested list or a single name.
 3. Check that the motd scripts run: `run-parts --lsbsysinit <motd_path>`, only when step 1 or 2
    changed something, and never reported as a change itself.
 
+Steps 1 and 2 skip an empty name, so an unset list means that there is nothing to do.
+
 **`defaults/main.yml`** gains `motd_additional_files: []` and `motd_remove_files: []`, which were
 defaults hidden in the tasks. `motd_path` keeps its value.
 
@@ -99,9 +101,10 @@ gives the same result locally and in CI.
 |---|---|
 | The last step no longer reports "changed" | It changes nothing on the host |
 | The last step passes `--lsbsysinit` | It then runs exactly the scripts that login runs, LSB names included |
+| An empty name, or a list left empty in the playbook, is skipped | `motd_remove_files:` without a value deleted the whole of `/etc/update-motd.d` |
 | Minimum Ansible is 2.21, platforms are Ubuntu 24.04 and Debian 13 | Only these are tested |
 
-The README names all three.
+The README names all four.
 
 ## Tests
 
@@ -115,12 +118,14 @@ The README names all three.
 3. **Only a removal,** of a file the first run added: one task changed, and the check ran.
 4. **Only an addition,** `org.example-broken`, a script that exits 1: the play fails, in the check
    step.
-5. **All runs:** no deprecation warning.
+5. **Both lists left empty** in the playbook (null): no task changed, and the motd files are still
+   there.
+6. **All runs:** no deprecation warning.
 
 What each case catches: the unmodified role fails case 1, and so do a plain `loop` and a check that
 reports a change. A check without its condition fails case 2. A check that ignores removals fails
 case 3, and one that ignores additions fails case 4. A role without the check, or with a plain
-`run-parts`, also fails case 4.
+`run-parts`, also fails case 4. A role that does not skip empty names fails case 5.
 
 `tests/test.yml` now loads the role from its own checkout. Its old path, `../../ansible-role-motd`,
 tests a different copy of the role whenever the checkout has another directory name.
@@ -141,3 +146,13 @@ tests a different copy of the role whenever the checkout has another directory n
   CI moves to an ansible-core release that no longer triggers the warning.
 - **The system images move.** A new point release can break CI without a change here. That is wanted:
   it shows that the role no longer fits the current system.
+
+## Decisions made without you
+
+1. **Empty names are skipped.** Found before the build: a playbook that leaves `motd_remove_files:`
+   without a value, or lists an empty name, makes the role remove `/etc/update-motd.d/` itself, and
+   the play still succeeds. The role did this before too.
+   - Options: leave it and report it; fail the play; skip empty names.
+   - Taken: skip them, in both lists. An unset list reads as "nothing to do", no working playbook
+     changes, and it costs one condition per step.
+   - To reverse: remove the condition from both steps, test case 5 and its README line.
