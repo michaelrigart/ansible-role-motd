@@ -1,0 +1,129 @@
+# Modernize the motd role
+
+**Status:** In progress
+**Sign-off:** pending
+**Size:** about 110 lines of non-test code, added plus deleted: `tasks/`, `defaults/` and `meta/`
+(about 60), the workflow and lint configuration (about 50). Tests add about 80. One increment.
+
+## Summary
+
+- **Goal.** The role works on current Ansible and current systems, with the same variables.
+- **Today.** It passes `--syntax-check` on ansible-core 2.21.3 but fails every real run on Ubuntu
+  24.04 and Debian 13, in its last step: `No filter named 'changed'`.
+- **Done when.** The role passes a real run on both systems, syntax check and `ansible-lint` are
+  clean, and GitHub Actions runs all of that on every PR.
+- **Michael's choices.** Keep the last step, as a check run the way login does. Support only Ubuntu
+  24.04 and Debian 13. Run the role for real in CI. Use the three CI dependencies named below.
+
+## Mandate
+
+- **Goal.** Bring the role up to date with ansible 14.2 / ansible-core 2.21, correct on Ubuntu 24.04
+  and Debian 13, keeping its public variables and behaviour unless the current systems force a change.
+- **Done when.**
+  1. `tests/run.sh` passes in an `ubuntu:24.04` and a `debian:13` container (the cases under Tests).
+  2. `ansible-playbook -i tests/inventory tests/test.yml --syntax-check` and `ansible-lint` exit 0,
+     and neither prints an Ansible `[DEPRECATION WARNING]`.
+  3. A GitHub Actions workflow runs 1 and 2 on every pull request, and is green on this one.
+- **May touch.** This repository, on `feat/modernize`. No other repository, and not `master`.
+- **Increments.** One.
+- **Dependencies.** For CI only; the role itself needs no collection. Each was looked up at its
+  registry, is the intended project and is more than seven days old.
+  - `ansible-core` 2.21.3, the version in ansible 14.2.0: https://pypi.org/project/ansible-core/
+  - `ansible-lint` 26.11.1: https://pypi.org/project/ansible-lint/
+  - `actions/checkout` v7.0.1, pinned to commit `3d3c42e5aac5ba805825da76410c181273ba90b1`:
+    https://github.com/actions/checkout
+  - The official `ubuntu:24.04` and `debian:13` images, by tag, so that CI tests the current point
+    release: https://hub.docker.com/_/ubuntu and https://hub.docker.com/_/debian
+- **Pre-authorised actions.** None.
+- **Decisions I expect to make without you.**
+  1. `ansible-lint` reports something new: fix the code. No rule is switched off for the repository;
+     the one inline exception is the role path in `tests/test.yml`.
+  2. GitHub Actions is disabled for the repository, or the token may not open the PR: park that step
+     with what to click or run, and finish the rest.
+  3. A stock motd script fails in a CI container for a reason unrelated to the role: change the test
+     setup, not the role.
+
+## How the motd works on the supported systems
+
+Checked with real SSH logins in containers of both systems:
+
+- `pam_motd` runs `run-parts --lsbsysinit /etc/update-motd.d` at every login and shows the result.
+  The path is fixed inside `pam_motd`. No separate step generates the motd.
+- `run-parts` skips file names that contain a dot, such as `60-hello.sh`.
+- When one script exits non-zero, login keeps showing the previous motd, for every script.
+- Files that belong to a package (`10-help-text`, `10-uname`) stay removed when the package is
+  reinstalled, so removing them once is enough.
+
+## Design
+
+**`tasks/main.yml`** keeps its three steps, with full module names, `loop` and a quoted mode.
+
+1. Copy each of `motd_additional_files` to `motd_path`, owned by root, mode `0755`.
+2. Remove each of `motd_remove_files` from `motd_path`.
+3. Check that the motd scripts run: `run-parts --lsbsysinit <motd_path>`, only when step 1 or 2
+   changed something, and never reported as a change itself.
+
+**`defaults/main.yml`** gains `motd_additional_files: []` and `motd_remove_files: []`, which were
+defaults hidden in the tasks. `motd_path` keeps its value.
+
+**`meta/main.yml`** uses `galaxy_tags`, `min_ansible_version: "2.21"` (the only version tested), and
+the platforms Ubuntu `noble` and Debian `trixie`. The licence stays as it is.
+
+**`README.md`** documents the three variables with their defaults, the requirements, how to run the
+tests, and the points a user can trip over: file names with a dot are ignored, `pam_motd` reads only
+`/etc/update-motd.d`, and a failing script fails the play in the run that installs it, not in later
+runs that change nothing.
+
+**`.ansible-lint`** sets the `production` profile and strict mode, so that a plain `ansible-lint`
+gives the same result locally and in CI.
+
+**`.github/workflows/ci.yml`** runs on `pull_request` with a read-only token and no secrets, on the
+`ubuntu-24.04` runner:
+
+- `static`: installs `tests/requirements.txt`, runs the syntax check and `ansible-lint`, and fails on
+  an Ansible deprecation warning.
+- `role`: one job per system, `docker run` of `tests/run.sh` in its container. The same command works
+  locally.
+
+### Behaviour that changes
+
+| Change | Why |
+|---|---|
+| The last step no longer reports "changed" | It changes nothing on the host |
+| The last step passes `--lsbsysinit` | It then runs exactly the scripts that login runs |
+| Minimum Ansible is 2.21, platforms are Ubuntu 24.04 and Debian 13 | Only these are tested |
+
+The README names all three.
+
+## Tests
+
+`tests/run.sh` runs inside a container, installs `ansible-core` at the version pinned in
+`tests/requirements.txt`, and runs `tests/test.yml` against the container itself:
+
+1. **First run:** the play succeeds. The added file is in place, owned by root, mode `0755`; the
+   removed stock files are gone; the command that login uses prints the added script's text.
+2. **Second run:** `changed=0`.
+3. **A script that exits 1:** the play fails, in the check step.
+4. **All runs:** no Ansible `[DEPRECATION WARNING]`.
+
+The unmodified role fails case 1, and a role without the last step fails case 3.
+
+`tests/test.yml` now loads the role from its own checkout. Its old path, `../../ansible-role-motd`,
+tests a different copy of the role whenever the checkout has another directory name.
+
+## Rejected alternatives
+
+- **Dropping the last step.** A broken script would then freeze the motd unnoticed.
+- **Running the check on every play.** It would report a broken script each time, but a play that
+  passes today could start to fail on a script the role never touched.
+- **A handler for the check.** It moves the failure to the end of the play, away from its cause.
+- **Molecule.** It adds dependencies for what one short script does.
+- **Listing Ubuntu 26.04.** Its login behaves the same, but it was not asked for.
+
+## Risks
+
+- **A fresh install of ansible-core 2.21.3 prints a `CryptographyDeprecationWarning`** from the
+  Python `cryptography` library. It concerns Ansible's own code, not this role, and is not an Ansible
+  deprecation, so it does not fail CI.
+- **The system images move.** A new point release can break CI without a change here. That is wanted:
+  it shows that the role no longer fits the current system.
