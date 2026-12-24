@@ -57,10 +57,10 @@ Actions with `actions/checkout` v7.0.1.
   | 0 | `--check` | exit 0; `/etc/update-motd.d` lists the same files as before |
   | 1 | none | exit 0; recap `changed=2`; check `ok`; both added files `root:root 755`; both stock names absent; `run-parts --lsbsysinit /etc/update-motd.d` prints both texts |
   | 2 | none | exit 0; recap `changed=0`; check `skipping` |
-  | 3 | add `[]`, remove `[60-hello]` | exit 0; recap `changed=1`; check `ok`; `60-hello` absent |
-  | 4 | add `[org.example-broken]`, remove `[]` | exit not 0; the last task started is the check |
+  | 3 | add `[]`, remove `60-hello`, a string and not a list | exit 0; recap `changed=1`; check `ok`; `60-hello` absent |
+  | 4 | add `org.example-broken`, a string and not a list, remove `[]` | exit not 0; the last task started is the check |
   | 5 | add null, remove null | exit 0; recap `changed=0`; `61-nested` still there |
-  | 6 | add `["", 60-hello]`, remove `["", 61-nested]` | exit 0; recap `changed=2`; `60-hello` there, `61-nested` absent, every other file still there |
+  | 6 | add `["", 60-hello]`, remove `["", 61-nested, org.example-broken]`, which also clears the broken script of case 4 | exit 0; recap `changed=2`; `60-hello` there, both removed names absent, every other file still there |
   | all | | no deprecation warning in the output |
 
 - [ ] **Step 2: See it fail on the unmodified role.** Run the command above for `ubuntu:24.04` and
@@ -113,8 +113,10 @@ Actions with `actions/checkout` v7.0.1.
   - `static`: installs `tests/requirements.txt` in a virtual environment; runs the syntax check and
     `ansible-lint`; fails when either exits non-zero or prints a deprecation warning.
   - `role`: matrix `ubuntu:24.04` and `debian:13`, `fail-fast: false`, runs Task 1's command.
-- [ ] **Step 2: Check it locally.** `ansible-lint` validates the workflow's schema and exits 0. The
-  `static` job's commands pass in the container of Task 2, and fail when the `cryptography` pin is
-  replaced by 51.0.1 (the revert check for the deprecation gate).
+- [ ] **Step 2: Check it locally.** `ansible-lint` checks the workflow only as YAML, so also validate
+  it against `https://json.schemastore.org/github-workflow.json` with the `jsonschema` library that
+  `ansible-lint` installs; an unknown job key must make that check fail. The `static` job's commands
+  pass in the container of Task 2, and fail when the `cryptography` pin is replaced by 51.0.1 (the
+  revert check for the deprecation gate).
 - [ ] **Step 3: Commit** `Add a CI workflow`.
 - [ ] **Step 4: After the PR is open,** all three jobs are green on it.
