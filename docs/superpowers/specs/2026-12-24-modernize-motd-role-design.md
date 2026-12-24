@@ -31,9 +31,8 @@
   registry, is the intended project and is more than seven days old.
   - `ansible-core` 2.21.3, the version in ansible 14.2.0: https://pypi.org/project/ansible-core/
   - `ansible-lint` 26.11.1: https://pypi.org/project/ansible-lint/
-  - `cryptography` 50.0.1, the version ansible 14.2.0 is used with today; ansible-core already needs
-    this library, and from 51 on it warns about code in ansible-core 2.21.3:
-    https://pypi.org/project/cryptography/
+  - `cryptography` 50.0.1, which ansible-core installs anyway. Its newest release, 51.0.1, prints a
+    deprecation warning about code in ansible-core 2.21.3: https://pypi.org/project/cryptography/
   - `actions/checkout` v7.0.1, pinned to commit `3d3c42e5aac5ba805825da76410c181273ba90b1`:
     https://github.com/actions/checkout
   - The official `ubuntu:24.04` and `debian:13` images, by tag, so that CI tests the current point
