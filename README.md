@@ -35,8 +35,8 @@ Example Playbook
 Good to know
 ------------
 
-- Login ignores a script with an extension in its name, such as `60-welcome.sh`. Use letters, digits,
-  `-` and `_`.
+- Login ignores a script with a capital letter or an extension in its name, such as `60-Welcome` or
+  `60-welcome.sh`. Use lowercase letters, digits, `-` and `_`, and start with a letter or a digit.
 - Login reads only `/etc/update-motd.d`. Scripts in another `motd_path` are not shown.
 - When one script fails, login keeps showing the old motd. The role therefore runs all scripts after
   it changed one, and fails when a script fails. A later run that changes nothing does not repeat
@@ -47,9 +47,9 @@ Changes from earlier versions
 
 - ansible-core 2.21 is the minimum, and only Ubuntu 24.04 and Debian 13 are supported.
 - The last task only checks the scripts and no longer reports a change.
-- That check runs exactly the scripts that login runs, including names such as `org.example-hello`,
-  and like login it gives them no variables such as `TERM` or `HOME`. A script that needs one fails
-  the play.
+- That check runs exactly the scripts that login runs: names such as `org.example-hello` are now
+  included, and names with a capital letter no longer are. Like login, it gives the scripts no
+  variables such as `TERM` or `HOME`. A script that needs one fails the play.
 - Both lists have a default in this role, which wins over a value in another role's `defaults`. Set
   them in the inventory, in the playbook or in that role's `vars`.
 - An empty name, or a list left without a value, is skipped. An empty `motd_remove_files:` used to

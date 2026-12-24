@@ -55,9 +55,10 @@ Checked with real SSH logins in containers of both systems:
   The path is fixed inside `pam_motd`. No separate step generates the motd.
 - It starts that command with `/usr/bin/env -i PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin`,
   so the scripts get no other variable: no `TERM`, `HOME` or `LANG`.
-- Login runs file names made of letters, digits, `-` and `_`. It skips a name with an extension, such
-  as `60-hello.sh`. With `--lsbsysinit` it also runs LSB names such as `org.example-hello`, which a
-  plain `run-parts` skips.
+- Login runs file names made of lowercase letters, digits, `-` and `_` that start with a letter or a
+  digit. It skips a name with a capital letter or an extension, such as `60-Hello` or `60-hello.sh`.
+  With `--lsbsysinit` it also runs LSB names such as `org.example-hello`. A plain `run-parts` skips
+  those, and runs names with a capital letter.
 - When one script exits non-zero, login keeps showing the previous motd, for every script.
 - Files that belong to a package (`10-help-text`, `10-uname`) stay removed when the package is
   reinstalled, so removing them once is enough.
@@ -83,9 +84,9 @@ defaults hidden in the tasks. `motd_path` keeps its value.
 the platforms Ubuntu `noble` and Debian `trixie`. The licence stays as it is.
 
 **`README.md`** documents the three variables with their defaults, the requirements, how to run the
-tests, and the points a user can trip over: a file name with an extension is ignored, `pam_motd`
-reads only `/etc/update-motd.d`, and a failing script fails the play in the run that installs it, not
-in later runs that change nothing.
+tests, and the points a user can trip over: a file name with a capital letter or an extension is
+ignored, `pam_motd` reads only `/etc/update-motd.d`, and a failing script fails the play in the run
+that installs it, not in later runs that change nothing.
 
 **`.ansible-lint`** sets the `production` profile, strict mode and offline mode, so that a plain
 `ansible-lint` gives the same result locally and in CI. Offline mode fits a role without
@@ -105,7 +106,7 @@ derives from the author's name and the directory name.
 | Change | Why |
 |---|---|
 | The last step no longer reports "changed" | It changes nothing on the host |
-| The last step passes `--lsbsysinit` | It then runs exactly the scripts that login runs, LSB names included |
+| The last step passes `--lsbsysinit` | It then runs exactly the scripts that login runs: LSB names are added, names with a capital letter are left out |
 | The last step runs the scripts without Ansible's environment, so one that needs `TERM` or `HOME` fails the play | Login runs them that way, and such a script freezes the motd |
 | Both lists have a default in this role, which wins over a value in another role's `defaults` | Defaults belong in `defaults/main.yml`, where `motd_path` already is |
 | An empty name, or a list left empty in the playbook, is skipped | `motd_remove_files:` without a value deleted the whole of `/etc/update-motd.d` |
