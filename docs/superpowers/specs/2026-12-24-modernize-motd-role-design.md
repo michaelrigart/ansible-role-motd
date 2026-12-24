@@ -111,12 +111,15 @@ The README names all three.
    ran. The added files, one of them in a nested list, are in place, owned by root, mode `0755`; the
    removed stock files are gone; the command that login uses prints the added scripts' text.
 2. **Second run:** no task changed, and the check was skipped.
-3. **A script that exits 1,** named `org.example-broken`: the play fails, in the check step.
-4. **All runs:** no deprecation warning.
+3. **Only a removal,** of a file the first run added: one task changed, and the check ran.
+4. **Only an addition,** `org.example-broken`, a script that exits 1: the play fails, in the check
+   step.
+5. **All runs:** no deprecation warning.
 
 What each case catches: the unmodified role fails case 1, and so do a plain `loop` and a check that
-reports a change. A check without its condition fails case 2. A role without the check, or with a
-plain `run-parts`, fails case 3.
+reports a change. A check without its condition fails case 2. A check that ignores removals fails
+case 3, and one that ignores additions fails case 4. A role without the check, or with a plain
+`run-parts`, also fails case 4.
 
 `tests/test.yml` now loads the role from its own checkout. Its old path, `../../ansible-role-motd`,
 tests a different copy of the role whenever the checkout has another directory name.
