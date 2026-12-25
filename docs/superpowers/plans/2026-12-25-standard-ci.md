@@ -85,7 +85,7 @@ modify `README.md`
 **Depends on:** Tasks 1 to 3, the final review and Codex's approval
 
 - [ ] **Step 1:** Push the branch and open the PR with the table below and a link to the spec. `lint`, both
-  `role` jobs end with `PASS`, they and `ci` are green; `publish` is skipped.
+  `role` jobs and `ci` are green, the log of each `role` job ends with `PASS`, and `publish` is skipped.
 - [ ] **Step 2:** Push one commit in which `cases.sh` expects mode `700` instead of `755`. Both `role` jobs
   fail with `FAIL: owner or mode of 60-hello`, and `ci` is red, not skipped. Then put the branch back on
   the reviewed head with `--force-with-lease`, and wait for green.
