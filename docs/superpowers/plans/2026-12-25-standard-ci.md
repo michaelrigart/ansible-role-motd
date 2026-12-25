@@ -74,8 +74,8 @@ modify `README.md`
 - [ ] **Step 1:** Add `namespace: michaelrigart` as the first key of `galaxy_info`, and use
   `michaelrigart.motd` in the README's example. `MichaelRigart.` appears nowhere in `README.md`, `meta` or
   `tests`.
-- [ ] **Step 2:** Galaxy's importer 0.4.45, in scratch, loads the role: name `motd`, namespace
-  `michaelrigart`, no error.
+- [ ] **Step 2:** Galaxy's importer 0.4.45, in scratch, loads the role from a folder `motd` without an
+  error, and its metadata holds the namespace `michaelrigart`. On `origin/main` it holds none.
 - [ ] **Step 3:** `tests/lint.sh` passes.
 - [ ] **Step 4:** Commit: `Publish under the michaelrigart namespace`
 
