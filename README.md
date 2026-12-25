@@ -24,7 +24,7 @@ Example Playbook
 ```yaml
 - hosts: servers
   roles:
-    - role: MichaelRigart.motd
+    - role: michaelrigart.motd
       become: true
       motd_additional_files:
         - 60-welcome
