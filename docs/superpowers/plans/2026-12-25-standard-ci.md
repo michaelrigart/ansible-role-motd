@@ -3,7 +3,7 @@
 > **For agentic workers:** the line's own session does these tasks in order (superpowers:executing-plans);
 > they are small and build on each other. Steps use checkboxes for tracking.
 
-**Status:** In progress
+**Status:** Implemented by the pull request from `feat/standard-ci`; Task 4 runs on that pull request
 
 **Goal:** the motd role runs the standard CI and is ready to publish on Galaxy from a tag.
 
@@ -43,14 +43,14 @@
 **Interfaces:** produces `tests/run.sh <image>`, run on the host, exit 0 only when every check passes in a
 fresh container of that image. Without an image it prints `usage: tests/run.sh <image>` and fails.
 
-- [ ] **Step 1:** Rename with `git mv`. `cases.sh` keeps its content byte for byte.
-- [ ] **Step 2:** Write `tests/run.sh` as in aliases: `docker run --rm`, the role mounted read-only at
+- [x] **Step 1:** Rename with `git mv`. `cases.sh` keeps its content byte for byte.
+- [x] **Step 2:** Write `tests/run.sh` as in aliases: `docker run --rm`, the role mounted read-only at
   `/role`, running `/role/tests/cases.sh`.
-- [ ] **Step 3:** Set the three pins in `tests/requirements.txt`.
-- [ ] **Step 4:** `bash -n` accepts both scripts, both are executable, and `run.sh` without an argument
+- [x] **Step 3:** Set the three pins in `tests/requirements.txt`.
+- [x] **Step 4:** `bash -n` accepts both scripts, both are executable, and `run.sh` without an argument
   prints the usage and exits non-zero.
-- [ ] **Step 5:** Use the new command in the README's Tests section.
-- [ ] **Step 6:** Commit: `Start the role's tests from the host`
+- [x] **Step 5:** Use the new command in the README's Tests section.
+- [x] **Step 6:** Commit: `Start the role's tests from the host`
 
 ## Task 2: The standard workflow and lint
 
@@ -59,12 +59,12 @@ fresh container of that image. Without an image it prints `usage: tests/run.sh <
 **Files:** replace `.github/workflows/ci.yml`; create `tests/lint.sh`; `.ansible-lint` is already equal;
 modify `README.md`
 
-- [ ] **Step 1:** Copy the files from aliases. `git hash-object` prints the same id for each in both
+- [x] **Step 1:** Copy the files from aliases. `git hash-object` prints the same id for each in both
   repositories, and `tests/lint.sh` is executable.
-- [ ] **Step 2:** `tests/lint.sh` exits 0 with `Profile 'production' was required, and it passed`. With a
+- [x] **Step 2:** `tests/lint.sh` exits 0 with `Profile 'production' was required, and it passed`. With a
   misspelled play key in `tests/test.yml` it exits non-zero. Restore it.
-- [ ] **Step 3:** Use `tests/lint.sh` in the README's Tests section.
-- [ ] **Step 4:** Commit: `Run the standard CI and publish from a version tag`
+- [x] **Step 3:** Use `tests/lint.sh` in the README's Tests section.
+- [x] **Step 4:** Commit: `Run the standard CI and publish from a version tag`
 
 ## Task 3: Metadata
 
@@ -72,13 +72,13 @@ modify `README.md`
 
 **Files:** modify `meta/main.yml`, `README.md`
 
-- [ ] **Step 1:** Add `namespace: michaelrigart` as the first key of `galaxy_info`, and use
+- [x] **Step 1:** Add `namespace: michaelrigart` as the first key of `galaxy_info`, and use
   `michaelrigart.motd` in the README's example. `MichaelRigart.` appears nowhere in `README.md`, `meta` or
   `tests`.
-- [ ] **Step 2:** Galaxy's importer 0.4.45, in scratch, loads the role from a folder `motd` without an
+- [x] **Step 2:** Galaxy's importer 0.4.45, in scratch, loads the role from a folder `motd` without an
   error, and its metadata holds the namespace `michaelrigart`. On `origin/main` it holds none.
-- [ ] **Step 3:** `tests/lint.sh` passes.
-- [ ] **Step 4:** Commit: `Publish under the michaelrigart namespace`
+- [x] **Step 3:** `tests/lint.sh` passes.
+- [x] **Step 4:** Commit: `Publish under the michaelrigart namespace`
 
 ## Task 4: On GitHub
 
