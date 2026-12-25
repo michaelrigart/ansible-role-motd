@@ -24,10 +24,12 @@
 - `tasks`, `defaults` and the assertions in the tests do not change.
 - Every YAML file directly in `tests/` is a playbook.
 - No tag is pushed, and nothing here reads the Galaxy key.
+- The role's tests in containers run on GitHub only, on the pull request. Locally only checks without a
+  container run: `tests/lint.sh`, shell syntax and metadata.
 
 ## Review focus
 
-1. A check that fails inside the container: `tests/run.sh` exits non-zero on the host (Task 1).
+1. A check that fails inside the container: `tests/run.sh` exits non-zero on the host (Task 4).
 2. No check of today's workflow or script is lost (the table below).
 3. The copied files are still equal to those of aliases right before the pre-merge review (Task 2).
 
@@ -43,13 +45,12 @@ fresh container of that image. Without an image it prints `usage: tests/run.sh <
 
 - [ ] **Step 1:** Rename with `git mv`. `cases.sh` keeps its content byte for byte.
 - [ ] **Step 2:** Write `tests/run.sh` as in aliases: `docker run --rm`, the role mounted read-only at
-  `/role`, running `/role/tests/cases.sh`. The container gets a name with `motd` in it.
+  `/role`, running `/role/tests/cases.sh`.
 - [ ] **Step 3:** Set the three pins in `tests/requirements.txt`.
-- [ ] **Step 4:** Run it for `ubuntu:24.04` and `debian:13`: both end with `PASS`, exit 0.
-- [ ] **Step 5:** In `cases.sh`, expect mode `700` instead of `755`: `run.sh` exits non-zero with
-  `FAIL: owner or mode of 60-hello`. Restore it. Run it without an argument: usage, non-zero.
-- [ ] **Step 6:** Use the new command in the README's Tests section.
-- [ ] **Step 7:** Commit: `Start the role's tests from the host`
+- [ ] **Step 4:** `bash -n` accepts both scripts, both are executable, and `run.sh` without an argument
+  prints the usage and exits non-zero.
+- [ ] **Step 5:** Use the new command in the README's Tests section.
+- [ ] **Step 6:** Commit: `Start the role's tests from the host`
 
 ## Task 2: The standard workflow and lint
 
@@ -84,8 +85,11 @@ modify `README.md`
 **Depends on:** Tasks 1 to 3, the final review and Codex's approval
 
 - [ ] **Step 1:** Push the branch and open the PR with the table below and a link to the spec. `lint`, both
-  `role` jobs and `ci` are green; `publish` is skipped.
-- [ ] **Step 2:** The PR waits until aliases `v1.0.0` is published and the copied files still match.
+  `role` jobs end with `PASS`, they and `ci` are green; `publish` is skipped.
+- [ ] **Step 2:** Push one commit in which `cases.sh` expects mode `700` instead of `755`. Both `role` jobs
+  fail with `FAIL: owner or mode of 60-hello`, and `ci` is red, not skipped. Then put the branch back on
+  the reviewed head with `--force-with-lease`, and wait for green.
+- [ ] **Step 3:** The PR waits until aliases `v1.0.0` is published and the copied files still match.
 
 ## Old and new
 
