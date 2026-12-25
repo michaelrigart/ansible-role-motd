@@ -71,8 +71,7 @@ Check the syntax and lint, in a virtual environment:
 python3 -m venv /tmp/motd-tools
 . /tmp/motd-tools/bin/activate
 pip install -r tests/requirements.txt
-ansible-playbook -i tests/inventory tests/test.yml --syntax-check
-ansible-lint
+tests/lint.sh
 ```
 
 License
