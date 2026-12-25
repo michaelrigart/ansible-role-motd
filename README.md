@@ -61,8 +61,8 @@ Tests
 Run the role in a container, once for each supported system:
 
 ```sh
-docker run --rm -v "$PWD:/role:ro" ubuntu:24.04 /role/tests/run.sh
-docker run --rm -v "$PWD:/role:ro" debian:13 /role/tests/run.sh
+tests/run.sh ubuntu:24.04
+tests/run.sh debian:13
 ```
 
 Check the syntax and lint, in a virtual environment:
