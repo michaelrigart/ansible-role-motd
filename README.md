@@ -24,7 +24,7 @@ Example Playbook
 ```yaml
 - hosts: servers
   roles:
-    - role: MichaelRigart.motd
+    - role: michaelrigart.motd
       become: true
       motd_additional_files:
         - 60-welcome
@@ -61,8 +61,8 @@ Tests
 Run the role in a container, once for each supported system:
 
 ```sh
-docker run --rm -v "$PWD:/role:ro" ubuntu:24.04 /role/tests/run.sh
-docker run --rm -v "$PWD:/role:ro" debian:13 /role/tests/run.sh
+tests/run.sh ubuntu:24.04
+tests/run.sh debian:13
 ```
 
 Check the syntax and lint, in a virtual environment:
@@ -71,8 +71,7 @@ Check the syntax and lint, in a virtual environment:
 python3 -m venv /tmp/motd-tools
 . /tmp/motd-tools/bin/activate
 pip install -r tests/requirements.txt
-ansible-playbook -i tests/inventory tests/test.yml --syntax-check
-ansible-lint
+tests/lint.sh
 ```
 
 License
